@@ -1,0 +1,2 @@
+# COPD Clinical Basics
+COPD is characterized by persistent respiratory symptoms and airflow limitation. Risk factors include smoking (measured in pack-years) and age. Diagnostic benchmarks include hyperinflation and flattened diaphragm on chest X-rays.

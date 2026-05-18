@@ -1,0 +1,14 @@
+fastapi
+uvicorn
+python-multipart
+scikit-learn
+joblib
+librosa
+matplotlib
+Pillow
+sentence-transformers
+chromadb
+httpx
+torch
+torchaudio
+kaggle

@@ -1,0 +1,9 @@
+torch>=2.0.0
+librosa
+soundfile
+pandas
+tqdm
+chromadb
+sentence-transformers
+scikit-learn
+huggingface_hub
