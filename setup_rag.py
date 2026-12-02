@@ -7,7 +7,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 GUIDELINES_DIR = 'data/guidelines'
 CHROMA_DIR = './chroma_store'
 COLLECTION_NAME = 'copd_guidelines'
-EMBEDDING_MODEL = '/Users/fahad/.cache/huggingface/hub/models--sentence-transformers--all-MiniLM-L6-v2/snapshots/c9745ed1d9f207416be6d2e6f8de32d1f16199bf'
+EMBEDDING_MODEL = os.environ.get("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
 
