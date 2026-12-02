@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from transformers import AutoModel
 import httpx
+import re
 import uuid
 
 RECORDS_FILE = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'patient_records.json')
@@ -68,7 +69,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'h
 from python.data_processing import audio_utils
 
 from rag import query_copd_guidelines
-from prompts import build_copd_system_prompt, build_copd_user_prompt
+from prompts import build_copd_system_prompt, build_copd_user_prompt, compute_triage_tier
 
 app = FastAPI()
 
@@ -81,7 +82,7 @@ app.add_middleware(
 )
 
 PROBE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'models', 'copd_probe.pkl')
-HEAR_MODEL_ID = "/Users/fahad/.cache/huggingface/hub/models--google--hear-pytorch/snapshots/f791cd42437c3e268c8ac84707e3508900f65f1a"
+HEAR_MODEL_ID = os.environ.get("HEAR_MODEL_ID", "google/hear-pytorch")
 WINDOW_SIZE = 32000  # 2 seconds at 16kHz
 HOP_SIZE = 16000     # 1 second stride (50% overlap)
 
@@ -93,7 +94,8 @@ def run_sliding_window_inference(audio_path: str):
         
         # Load HeAR model
         print("Loading HeAR model for inference...")
-        hear_model = AutoModel.from_pretrained(HEAR_MODEL_ID, trust_remote_code=True)
+        hf_token = os.environ.get("HF_TOKEN")
+        hear_model = AutoModel.from_pretrained(HEAR_MODEL_ID, token=hf_token, trust_remote_code=True)
         hear_model.eval()
         
         # Load the calibrated probe
@@ -161,7 +163,7 @@ def run_sliding_window_inference(audio_path: str):
         
     except Exception as e:
         print(f"Inference Error: {e}")
-        return 0.0
+        raise RuntimeError(f"Acoustic inference failed: {e}") from e
 
 
 @app.post("/api/triage")
@@ -175,7 +177,8 @@ async def triage_endpoint(
 ):
     # Save audio temporarily with a unique ID to prevent multi-request parallel collisions
     unique_file_id = uuid.uuid4().hex[:6].upper()
-    temp_audio = f"temp_{unique_file_id}_{audio_file.filename}"
+    safe_filename = re.sub(r"[^\w\-.]", "_", os.path.basename(audio_file.filename or "audio"))
+    temp_audio = f"temp_{unique_file_id}_{safe_filename}"
     with open(temp_audio, "wb") as buffer:
         buffer.write(await audio_file.read())
     
@@ -209,8 +212,10 @@ async def triage_endpoint(
             from datetime import datetime
             current_date = datetime.now().strftime("%Y-%m-%d %H:%M")
             
+            triage_tier, triage_color, triage_action = compute_triage_tier(copd_score)
             system_prompt = build_copd_system_prompt(guidelines, target_language, current_date)
-            user_prompt = build_copd_user_prompt(age, pack_years, copd_score, bool(images))
+            user_prompt = build_copd_user_prompt(age, pack_years, copd_score, bool(images),
+                                                  triage_tier, triage_color, triage_action)
             
             # Debug prints
             print(f"\n--- RAG CONTEXT RETRIEVED ({current_date}) ---")
@@ -249,13 +254,15 @@ async def triage_endpoint(
                     
                     patient_id = f"PG-2026-{uuid.uuid4().hex[:6].upper()}"
                     save_patient_record(patient_id, name, age, pack_years, copd_score, report_content)
-                    
+
                     # Yield complete payload
                     payload = {
                         "status": "done",
                         "progress": 100,
                         "message": "Report generation completed!",
                         "copd_score": copd_score,
+                        "triage_tier": triage_tier,
+                        "triage_color": triage_color,
                         "report": report_content,
                         "patient_id": patient_id,
                         "done": True
