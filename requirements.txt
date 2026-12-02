@@ -1,4 +1,5 @@
 torch>=2.0.0
+transformers
 librosa
 soundfile
 pandas
@@ -7,3 +8,5 @@ chromadb
 sentence-transformers
 scikit-learn
 huggingface_hub
+langchain-text-splitters
+pymupdf

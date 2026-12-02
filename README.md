@@ -13,7 +13,7 @@ Operating entirely offline, the system integrates advanced **acoustic deep learn
 *   **Localized Guidelines RAG (ChromaDB)**: Embeds and retrieves localized clinical guidelines (such as WHO and GOLD guidelines) from a persistent **ChromaDB** vector store to ensure recommendation standard compliance.
 *   **Local LLM Synthesis (Gemma 4 via Ollama)**: Synthesizes demographics, acoustic risk indices, radiographic insights, and retrieved guidelines using local Gemma 4 model instances to output clinical triage assessments.
 *   **Multi-Language Localization**: Supports one-click translation and generation of patient-facing copies in Arabic, Spanish, French, and Urdu, while automatically maintaining a standardized English medical record.
-*   **Privacy-Preserving & HIPAA-Compliant**: Requires no internet connection, no external API calls, and zero subscriptions, preserving patient data confidentiality.
+*   **Privacy-Preserving (Offline-Only)**: Requires no internet connection, no external API calls, and zero subscriptions. All data stays on the local machine. This system has not been audited for HIPAA compliance.
 
 ---
 
@@ -134,6 +134,32 @@ The system classifies patients into three actionable triage categories based on 
 
 ---
 
+---
+
+## Model Card & Known Limitations
+
+> **This system is a research demo. It must not be used for clinical decision-making.**
+
+### What the probe was trained on
+- **Dataset**: ICBHI 2017 Respiratory Sound Database (binary: COPD vs. Healthy).
+- **Input**: Stethoscope breath-cycle recordings, 2-second windows at 16 kHz.
+- **Encoder**: Google HeAR (frozen), linear probe on top.
+
+### What it has not been validated on
+| Limitation | Detail |
+|---|---|
+| **Browser-mic audio** | The probe was trained on stethoscope recordings. Its behaviour on cough/breath audio from a laptop or phone microphone is unknown. |
+| **Domain confounds** | ICBHI recordings span 3 stethoscope models and multiple patient sites. The probe may partially capture device or demographic signal rather than purely COPD pathophysiology. |
+| **Other diagnoses** | The probe was trained on COPD vs. Healthy only. It has no validated behaviour on asthma, URTI, LRTI, or other conditions. |
+| **X-ray path** | Chest X-ray analysis uses a general-purpose vision model (Gemma 4), not a validated medical imaging model. It has not been evaluated. |
+| **Triage thresholds** | The 40% / 70% boundaries are heuristic. The probe's output probability reflects ICBHI class balance, not population-level COPD prevalence. |
+| **RAG corpus** | The retrieved context comes from the GOLD Pocket Guide only. No WHO source is currently ingested. |
+
+### Metrics (run `train_probe.py` to reproduce)
+Report **patient-level AUROC** after retraining. Chunk-level AUROC is inflated due to correlated windows from the same patient and should not be cited.
+
+---
+
 ## License
 
-This project is closed-source and intended solely for clinical research and healthcare decision support.
+This project is intended solely for clinical research and academic demonstration. No license for clinical use is granted. See individual model licenses for HeAR (Google) and Gemma (Google DeepMind).

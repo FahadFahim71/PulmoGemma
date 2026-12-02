@@ -2,13 +2,12 @@ fastapi
 uvicorn
 python-multipart
 scikit-learn
-joblib
 librosa
-matplotlib
-Pillow
+soundfile
 sentence-transformers
 chromadb
 httpx
 torch
-torchaudio
-kaggle
+transformers
+langchain-text-splitters
+pymupdf
